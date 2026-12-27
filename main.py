@@ -1,31 +1,29 @@
-"""Sandbox entrypoint for predicted-forex-week-01 (Python 3.13, stdlib only).
+"""Grader entry point for the Selat Unda Forex Desk entry.
 
-Copies PREDICTED.json from the repository root (/bot) to
-/output/PREDICTED.json, byte-identical, so the grader can verify the
-bind-by-receipt file. Live trading runs on the entrant's own machine
-(python/main.py); this sandbox has no network and no secrets.
+Trading happens on the entrant's own machine (python/main.py). The
+sandbox run only needs the signed bind receipt, so this copies
+PREDICTED.json from the checkout into the output folder unchanged.
+Running it twice leaves the same bytes in place.
+
+Python 3.13, standard library only, no network, no secrets.
 """
-from __future__ import annotations
-
 import os
 import shutil
-import sys
 from pathlib import Path
 
 
+def receipt_paths() -> tuple[Path, Path]:
+    checkout = Path(os.environ.get("MAKEFUN_BOT_DIR", "/bot"))
+    output = Path(os.environ.get("MAKEFUN_OUTPUT_DIR", "/output"))
+    return checkout / "PREDICTED.json", output / "PREDICTED.json"
+
+
 def main() -> int:
-    bot_dir = Path(os.environ.get("MAKEFUN_BOT_DIR", "/bot"))
-    output_dir = Path(os.environ.get("MAKEFUN_OUTPUT_DIR", "/output"))
-    output_dir.mkdir(parents=True, exist_ok=True)
-    src = bot_dir / "PREDICTED.json"
-    dst = output_dir / "PREDICTED.json"
-    try:
-        shutil.copyfile(src, dst)
-    except OSError as exc:
-        print(f"PREDICTED.json could not be copied from {bot_dir}: {exc}",
-              file=sys.stderr)
-        return 1
-    print(f"copied {src} -> {dst} ({dst.stat().st_size} bytes)")
+    source, destination = receipt_paths()
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(source, destination)
+    size = destination.stat().st_size
+    print(f"bind receipt copied: {source} -> {destination} ({size} bytes)")
     return 0
 
 
